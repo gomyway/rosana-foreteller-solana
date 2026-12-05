@@ -9,8 +9,9 @@ import { getStored, saveConfirmed, userSelections, viewCard, watch } from "@/lib
 import { houseReading, HouseReadingError } from "@/lib/foreteller/house-reading";
 import { houseSources } from "@/lib/foreteller/house-sources";
 import { resolveScreenMarket } from "@/lib/foreteller/screen-market";
-import { auspiciousDates, baziReading, calendarNotes, eventCalendar, ForetellerCalendarError } from "@/lib/foreteller/calendar";
+import { auspiciousDates, calendarNotes, eventCalendar, ForetellerCalendarError } from "@/lib/foreteller/calendar";
 import { namingReading } from "@/lib/foreteller/naming";
+import { interpretedBaziReading } from "@/lib/foreteller/bazi-interpretation";
 import { commitForecast, retryDueCommitments, type Commitment } from "@/lib/foreteller/commit";
 
 import { periodReading, seasonalCalendar, zodiacReading } from "@/lib/foreteller/seasons";
@@ -19,7 +20,7 @@ import { westernReading } from "@/lib/foreteller/western";
 type Input = Record<string, unknown>;
 const calendars = {
   auspicious_dates: (b: Input) => ({ reading: auspiciousDates(b.almanac), scope: "almanac" }),
-  bazi: (b: Input) => ({ reading: baziReading(b.births), scope: "bazi" }),
+  bazi: (b: Input) => ({ reading: interpretedBaziReading(b.births), scope: "bazi" }),
   event_calendar: (b: Input) => ({ reading: eventCalendar(b.birth, b.event), scope: "bazi" }),
   zodiac: (b: Input) => ({ reading: zodiacReading(b.birth, b.convention), scope: "zodiac" }),
   western_chart: (b: Input) => ({ reading: westernReading(b.birth), scope: "western" }),

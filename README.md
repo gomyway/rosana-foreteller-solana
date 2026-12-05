@@ -7,17 +7,19 @@ that puts that on Solana for the Solana Perps and Prediction Markets hackathon:
 
 - **On-chain auditable track record.** Every forecast and every abstention is reduced to a canonical JSON
   record (venue contract, quote and its read time, probability or abstention reason, forecast time, model,
-  sha256 of the sources). Its sha256 is committed on Solana **devnet** as a Memo v2 transaction before the
-  outcome is known, so nobody (us included) can rewrite the record afterwards.
-- **Live app.** https://retroindex.ai/foreteller (sign in to ask Rosana for a forecast).
-- **Public ledger.** `https://retroindex.ai/foreteller/ledger` lists every commitment with its devnet transaction, no sign-in;
-  `?format=json` returns the exact stored records.
+  sha256 of the sources). Its sha256 is committed on Solana **devnet** as a Memo v2 transaction. The ledger
+  also includes recorded outcomes. To verify a prospective forecast, compare the transaction time with
+  the time the event resolved. A record sourced to an ESPN final score or official election result
+  documents the outcome.
+- **Live app.** https://retroindex.ai/agent/foreteller (sign in to ask Rosana for a forecast).
+- **Public ledger.** [Open the ledger](https://retroindex.ai/agent/foreteller/ledger) to see commitments and devnet transactions. The
+  [JSON feed](https://retroindex.ai/agent/foreteller/ledger?format=json) returns the stored records. Both links work without signing in.
 - **Market leg.** A forecast card can open or trade a YES/NO market on the PREDICT pm-AMM devnet program,
   seeded at the venue mid. The user's own wallet (Phantom or Solflare, through the wallet standard) signs
   every transaction; the server holds no user key and never signs a position.
 
 These files are extracted, byte for byte, from the larger private Rosana Studio web app (Next.js) at
-alpha-agent `4f36f58e8611` (2026-12-04T18:36:56-08:00). They show the feature; they are not a standalone app.
+alpha-agent `be3eb5419ca3` (2026-12-05T14:26:00-08:00). They show the feature; they are not a standalone app.
 
 ## Devnet only, test tokens only
 
@@ -26,13 +28,13 @@ collateral is the pm-AMM faucet's devnet mUSDC, a test token with no value. No r
 
 ## Verify a forecast yourself
 
-1. `curl 'https://retroindex.ai/foreteller/ledger?format=json'` and take one commitment.
+1. `curl 'https://retroindex.ai/agent/foreteller/ledger?format=json'` and take one commitment.
 2. `sha256(record)` (the `record` string exactly as returned, UTF-8) must equal `hash`.
 3. `getTransaction(signature)` on devnet (or open `explorer_url`) must carry a Memo whose text is `hash`,
    signed by `signer`, with a block time before the event resolved.
 
 ```bash
-curl -s 'https://retroindex.ai/foreteller/ledger?format=json' | python3 -c '
+curl -fsS 'https://retroindex.ai/agent/foreteller/ledger?format=json' | python3 -c '
 import json, hashlib, sys
 for c in json.load(sys.stdin)["commitments"]:
     ok = hashlib.sha256(c["record"].encode()).hexdigest() == c["hash"]
@@ -86,6 +88,7 @@ Every alpha-agent revision touching Foreteller that landed on master since 2026-
 | D14646 | 2026-12-04 | Use the provisioned devnet signer for Foreteller commitments | yes |
 | D14647 | 2026-12-04 | foreteller: Hetian jade lotus seat, slips that drift into the ball, ball-only end state |  |
 | D14659 | 2026-12-04 | Name the Foreteller signer lookup separately from its credential | yes |
+| D14684 | 2026-12-04 | Foreteller BaZi: give a brief default interpretation after every chart |  |
 
 ## Files
 
