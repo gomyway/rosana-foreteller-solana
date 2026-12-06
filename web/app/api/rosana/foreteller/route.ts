@@ -3,9 +3,9 @@ import { rosanaSession } from "@/lib/rosana/gate";
 import { publishedSelection } from "@/lib/foreteller/featured-name";
 import { nflGameView } from "@/lib/foreteller/nfl-outlook";
 import { dailyEvents } from "@/lib/foreteller/daily";
-import { oddsScenario, resolveForecast, scenarioPoints, selectionFrom, SelectionError } from "@/lib/foreteller/forecast";
+import { marketMidpoint, oddsScenario, resolveForecast, scenarioPoints, selectionFrom, SelectionError } from "@/lib/foreteller/forecast";
 import { recordReading, setCamera, startTab, stopTab } from "@/lib/foreteller/observer";
-import { getStored, saveConfirmed, userSelections, viewCard, watch } from "@/lib/foreteller/store";
+import { getStored, nextRefresh, saveConfirmed, userSelections, viewCard, watch } from "@/lib/foreteller/store";
 import { houseReading, HouseReadingError } from "@/lib/foreteller/house-reading";
 import { houseSources } from "@/lib/foreteller/house-sources";
 import { resolveScreenMarket } from "@/lib/foreteller/screen-market";
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     if (action === "daily") return NextResponse.json(await dailyEvents());
     if (action === "list") return NextResponse.json({ watches: await userSelections(user) });
     if (
-      !["forecast", "watch", "unwatch", "camera", "stop_camera", "start_tab", "stop_tab", "observe"].includes(
+      !["forecast", "refresh", "watch", "unwatch", "camera", "stop_camera", "start_tab", "stop_tab", "observe"].includes(
         action,
       )
     )
@@ -77,7 +77,8 @@ export async function POST(req: NextRequest) {
     const start = new Date();
     let card = cached?.card;
     let refreshFailed = false;
-    const needsFresh = action === "forecast" || action === "watch";
+    const reading = action === "forecast" || action === "refresh";
+    const needsFresh = reading || action === "watch";
     if (!card || (needsFresh && !cached?.fresh)) {
       try {
         card = await saveConfirmed(await resolveForecast(selection, screen?.markets), start);
@@ -111,14 +112,18 @@ export async function POST(req: NextRequest) {
         console.warn("[foreteller] commitment not stored", e instanceof Error ? e.name : "error");
         return null;
       });
-      void retryDueCommitments().catch(() => undefined);
     }
+    if (reading) void retryDueCommitments().catch(() => undefined);
     const [view, nfl] = await Promise.all([
-      viewCard(body.shared === true && action === "forecast" ? null : user, card),
+      viewCard(body.shared === true && reading ? null : user, card),
       nflGameView(card.market ? [card.market] : card.choices),
     ]);
+    const midpoint = reading && !refreshFailed && card.market?.status === "active" && !card.market.result
+      ? marketMidpoint(card.market) : null;
+    const marketReference = midpoint && Date.now() - Date.parse(midpoint.asOf) <= nextRefresh(card) * 1000 ? midpoint : null;
     return NextResponse.json({
       card: { ...view, ...nfl },
+      ...(marketReference ? { marketReference } : {}),
       ...(points === null
         ? {}
         : { scenario: refreshFailed ? { unavailable: "Live refresh unavailable, so there is no current baseline for this scenario." } : oddsScenario(card, points) }),

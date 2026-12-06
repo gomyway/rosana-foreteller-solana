@@ -173,7 +173,8 @@ export async function buildBuyOn(pda: PublicKey, owner: PublicKey, side: "yes" |
   const minOutput = Math.max(0, Math.floor(output * 0.99));
   const yesMint = pm.yesMint(pda), noMint = pm.noMint(pda);
   const ixs = [
-    ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+    // A first swap creates token accounts and runs the pm-AMM curve; even 10 mock USDC can use 690k+ units.
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }),
     ...[yesMint, noMint].map(mint =>
       createAssociatedTokenAccountIdempotentInstruction(owner, getAssociatedTokenAddressSync(mint, owner), owner, mint)),
     await pm.ix.swap({
