@@ -35,7 +35,7 @@ Both open without a login or wallet.
   every transaction; the server holds no user key and never signs a position.
 
 These files are extracted, byte for byte, from the larger private Rosana Studio web app (Next.js) at
-alpha-agent `5f62104c0108` (2026-12-05T20:38:38-08:00). They show the feature; they are not a standalone app.
+alpha-agent `cd1aff786bb6` (2026-12-08T04:46:25-08:00). They show the feature; they are not a standalone app.
 
 ## Devnet only, test tokens only
 
@@ -135,6 +135,28 @@ reads of the PREDICT pm-AMM, and wallet-signed market opening and swaps to Rosan
 | D14803 | 2026-12-06 | Keep automatic Foreteller card refreshes out of the devnet forecast ledger | yes |
 | D14805 | 2026-12-06 | Give each confirmed Foreteller ledger entry a permanent proof link | yes |
 | D14809 | 2026-12-06 | Verify Kalshi’s annual Bitcoin cards from camera titles |  |
+| D14840 | 2026-12-06 | Give Foreteller dated primary-source calls and Bitcoin threshold forecasts | yes |
+| D14847 | 2026-12-06 | Explain the missing NFL model in Foreteller abstentions |  |
+| D14846 | 2026-12-06 | Let guests browse forecasts and results across the signed Foreteller ledger | yes |
+| D14854 | 2026-12-06 | Give Rosana the recorded forecast time when she abstains | yes |
+| D14856 | 2026-12-06 | Compare dated Foreteller calls and venue quotes for the same contract | yes |
+| D14859 | 2026-12-06 | Foreteller finds a spoken NFL game and its side when the voice model adds a label, a month date or reporting requests |  |
+| D14861 | 2026-12-06 | Use each contract’s live quote window when comparing Foreteller reads | yes |
+| D14873 | 2026-12-06 | Notify Foreteller watchers when a forecast changes sides |  |
+| D14898 | 2026-12-06 | Verify Kalshi shutdown and TIME camera cards and report the priced award leaders | yes |
+| D14901 | 2026-12-06 | Read the pasted market link inside a Foreteller question |  |
+| D14930 | 2026-12-06 | Foreteller: election-style probability bars on Today's events |  |
+| D15194 | 2026-12-07 | Foreteller: chance-over-time line on the open forecast card | yes |
+| D15192 | 2026-12-07 | Foreteller: every priced Today's-events pick shows its odds bar, and finished games show the final forecast |  |
+| D15207 | 2026-12-07 | Foreteller: a bell link shows Back to chat, returning to the chat it was tapped in |  |
+| D15212 | 2026-12-07 | Open Rosana chat from standalone Foreteller bell links |  |
+| D15226 | 2026-12-07 | Foreteller: settled-price bar for post-result-only picks, masthead Rosana link stays in the window |  |
+| D15238 | 2026-12-07 | Foreteller: feature each game-winner pick on both venues so their disagreement draws a range |  |
+| D15237 | 2026-12-07 | Foreteller: plain-language headline on the forecast card | yes |
+| D15314 | 2026-12-08 | Role badge art: a chibi medallion per Rosana role in bronze, silver and gold |  |
+| D15333 | 2026-12-08 | Open Rosana Studio for signed pilots and run public roles on their billed turns | yes |
+| D15341 | 2026-12-08 | Badges: redraw the user badge art so most subjects are not people |  |
+| D15340 | 2026-12-08 | Badges: redraw the 41 user badges so most are machines, animals and objects, not people |  |
 
 </details>
 

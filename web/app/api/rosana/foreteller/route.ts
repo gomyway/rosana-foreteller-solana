@@ -1,11 +1,16 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { rosanaSession } from "@/lib/rosana/gate";
 import { publishedSelection } from "@/lib/foreteller/featured-name";
 import { nflGameView } from "@/lib/foreteller/nfl-outlook";
 import { dailyEvents } from "@/lib/foreteller/daily";
-import { marketMidpoint, oddsScenario, resolveForecast, scenarioPoints, selectionFrom, SelectionError } from "@/lib/foreteller/forecast";
+import { timeCandidateBoard } from "@/lib/foreteller/candidate-board";
+import { freshMarketMidpoint } from "@/lib/foreteller/quotes";
+import { forecastRead } from "@/lib/foreteller/change";
+import { comparisonTime, oddsScenario, resolveForecast, scenarioPoints, selectionFrom, SelectionError } from "@/lib/foreteller/forecast";
 import { recordReading, setCamera, startTab, stopTab } from "@/lib/foreteller/observer";
-import { getStored, nextRefresh, saveConfirmed, userSelections, viewCard, watch } from "@/lib/foreteller/store";
+import { changeSince, getStored, saveConfirmed, userSelections, viewCard, watch } from "@/lib/foreteller/store";
 import { houseReading, HouseReadingError } from "@/lib/foreteller/house-reading";
 import { houseSources } from "@/lib/foreteller/house-sources";
 import { resolveScreenMarket } from "@/lib/foreteller/screen-market";
@@ -69,6 +74,10 @@ export async function POST(req: NextRequest) {
       )
     )
       throw new SelectionError("Unknown forecast action.");
+    const reading = action === "forecast" || action === "refresh";
+    if (!reading && body.compareSince !== undefined) throw new SelectionError("Use a forecast to compare two reads.");
+    const since = body.compareSince === undefined ? undefined : comparisonTime(body.compareSince, Date.now());
+    const comparing = since !== undefined || body.compareLastRead === true;
     const points = action === "forecast" && body.scenarioPoints !== undefined ? scenarioPoints(body.scenarioPoints) : null;
     const screen = action === "forecast" && body.screenListing !== undefined
       ? await resolveScreenMarket(body.screenListing) : undefined;
@@ -77,7 +86,6 @@ export async function POST(req: NextRequest) {
     const start = new Date();
     let card = cached?.card;
     let refreshFailed = false;
-    const reading = action === "forecast" || action === "refresh";
     const needsFresh = reading || action === "watch";
     if (!card || (needsFresh && !cached?.fresh)) {
       try {
@@ -107,22 +115,30 @@ export async function POST(req: NextRequest) {
     // Ref T8831: a forecast or abstention is committed on Solana devnet; a failed commit is kept pending
     // and retried by later requests, and never costs the forecast itself.
     let commitment: Commitment | null = null;
-    if (action === "forecast") {
+    if (action === "forecast" && !comparing) {
       commitment = await commitForecast(card, start).catch((e) => {
         console.warn("[foreteller] commitment not stored", e instanceof Error ? e.name : "error");
         return null;
       });
     }
-    if (reading) void retryDueCommitments().catch(() => undefined);
+    if (reading && !comparing) void retryDueCommitments().catch(() => undefined);
+    const nflView = nflGameView(card.market ? [card.market] : card.choices);
     const [view, nfl] = await Promise.all([
-      viewCard(body.shared === true && reading ? null : user, card),
-      nflGameView(card.market ? [card.market] : card.choices),
+      viewCard(body.shared === true && reading ? null : user, card, nflView.then((n) => n.nflGameStatus?.startsAt)),
+      nflView,
     ]);
-    const midpoint = reading && !refreshFailed && card.market?.status === "active" && !card.market.result
-      ? marketMidpoint(card.market) : null;
-    const marketReference = midpoint && Date.now() - Date.parse(midpoint.asOf) <= nextRefresh(card) * 1000 ? midpoint : null;
+    const readAt = new Date().toISOString();
+    const marketReference = reading && !refreshFailed ? freshMarketMidpoint(card, readAt) : null;
+    const change = since === undefined ? undefined : refreshFailed ? { unavailable: "The current forecast could not be refreshed." }
+      : await changeSince(forecastRead(card, readAt, marketReference), since);
+    const board = reading && !refreshFailed && !view.market ? timeCandidateBoard(view.choices, readAt) : undefined;
     return NextResponse.json({
-      card: { ...view, ...nfl },
+      card: { ...view, ...nfl, ...board },
+      ...(reading && !refreshFailed && card.market ? { readAt } : {}),
+      ...(change && { change }),
+      ...(!gate.session.pilot && reading && (card.estimate?.direction || card.estimate?.range || board || comparing) ? {
+        analysisReadout: await readFile(path.join(process.cwd(), "lib/agent/prompts/foreteller_readout.md"), "utf8"),
+      } : {}),
       ...(marketReference ? { marketReference } : {}),
       ...(points === null
         ? {}

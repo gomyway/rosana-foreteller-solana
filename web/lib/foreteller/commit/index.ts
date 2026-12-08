@@ -33,6 +33,7 @@ const RESEND_AFTER_MS = 120_000;
 export type Commitment = {
   status: "pending" | "committed";
   hash: string;
+  forecast_at: string;
   signature: string | null;
   explorer_url: string | null;
   signer: string | null;
@@ -55,9 +56,13 @@ export function canonicalRecord(card: Card, at: Date): string | null {
     quote: market ? { bid: market.bid, ask: market.ask } : null,
     quote_read_at: market?.quotedAt ?? null,
     probability,
-    abstention: probability === null ? estimate?.rationale || card.note || "No forecast." : null,
+    abstention: probability === null ? (estimate?.direction ? card.note : estimate?.rationale) || card.note || "No forecast." : null,
     forecast_at: estimate?.asOf ?? at.toISOString(),
     model: estimate?.model ?? null,
+    ...(estimate?.direction || estimate?.range ? {
+      direction: estimate.direction ?? null, sensitivity_range: estimate.range ?? null,
+      thesis_sha256: sha256(JSON.stringify([estimate.rationale, estimate.counterargument, estimate.next])),
+    } : {}),
     sources_sha256: sha256(JSON.stringify(sources)),
   });
 }
@@ -66,6 +71,7 @@ export function commitmentView(row: CommitmentRow): Commitment {
   return {
     status: row.status,
     hash: row.hash,
+    forecast_at: JSON.parse(row.record).forecast_at,
     signature: row.signature,
     explorer_url: row.signature ? explorerUrl(row.signature) : null,
     signer: row.signer,
